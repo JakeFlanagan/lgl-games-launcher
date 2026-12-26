@@ -18,6 +18,23 @@ std::string user_gtk_dir() {
   return Glib::build_filename(Glib::get_user_config_dir(), "gtk-4.0");
 }
 
+std::string theme_dir() {
+  return Glib::build_filename(Glib::get_user_config_dir(), "lgl-games-launcher");
+}
+
+// GTK keeps the rules it could parse, as it does for its own user file.
+void load_css(const Glib::RefPtr<Gtk::CssProvider>& provider, const std::string& path) {
+  try {
+    if (g_file_test(path.c_str(), G_FILE_TEST_EXISTS)) {
+      provider->load_from_path(path);
+    } else {
+      provider->load_from_string("");
+    }
+  } catch (const Glib::Error&) {
+    // User stylesheets commonly import files that do not exist.
+  }
+}
+
 } // namespace
 
 ThemeWatcher::ThemeWatcher() = default;
@@ -25,6 +42,7 @@ ThemeWatcher::ThemeWatcher() = default;
 ThemeWatcher::~ThemeWatcher() {
   m_timeout.disconnect();
   m_monitor_connection.disconnect();
+  m_theme_monitor_connection.disconnect();
 }
 
 void ThemeWatcher::install() {
@@ -45,18 +63,37 @@ void ThemeWatcher::install() {
                                               GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 
   m_user_provider = Gtk::CssProvider::create();
+  m_theme_provider = Gtk::CssProvider::create();
   reload_user_css();
   Gtk::StyleContext::add_provider_for_display(display, m_user_provider,
                                               GTK_STYLE_PROVIDER_PRIORITY_USER);
+  Gtk::StyleContext::add_provider_for_display(display, m_theme_provider,
+                                              GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
 
+  m_monitor = watch(user_gtk_dir(), &m_monitor_connection);
+  m_theme_monitor = watch(theme_dir(), &m_theme_monitor_connection);
+}
+
+Glib::RefPtr<Gio::FileMonitor> ThemeWatcher::watch(const std::string& directory,
+                                                   sigc::connection* connection) {
   try {
-    const auto directory = Gio::File::create_for_path(user_gtk_dir());
-    m_monitor = directory->monitor_directory(Gio::FileMonitorFlags::WATCH_MOVES);
-    m_monitor_connection = m_monitor->signal_changed().connect(
-        [this](const Glib::RefPtr<Gio::File>&, const Glib::RefPtr<Gio::File>&,
-               Gio::FileMonitor::Event) { schedule_reload(); });
+    auto monitor = Gio::File::create_for_path(directory)->monitor_directory(
+        Gio::FileMonitorFlags::WATCH_MOVES);
+    // The launcher also keeps its settings here, so other files are ignored.
+    *connection = monitor->signal_changed().connect(
+        [this](const Glib::RefPtr<Gio::File>& file, const Glib::RefPtr<Gio::File>& other,
+               Gio::FileMonitor::Event) {
+          const auto is_css = [](const Glib::RefPtr<Gio::File>& changed) {
+            return changed != nullptr && changed->get_basename().ends_with(".css");
+          };
+          if (is_css(file) || is_css(other)) {
+            schedule_reload();
+          }
+        });
+    return monitor;
   } catch (const Glib::Error&) {
-    // A missing ~/.config/gtk-4.0 is not an error; GTK has defaults.
+    // A missing directory is not an error; the defaults apply.
+    return {};
   }
 }
 
@@ -75,17 +112,8 @@ void ThemeWatcher::reload_user_css() {
   if (!m_user_provider) {
     return;
   }
-  const std::string path = Glib::build_filename(user_gtk_dir(), "gtk.css");
-  if (!g_file_test(path.c_str(), G_FILE_TEST_EXISTS)) {
-    m_changed.emit();
-    return;
-  }
-  try {
-    m_user_provider->load_from_path(path);
-  } catch (const Glib::Error&) {
-    // User gtk.css commonly imports files that do not exist. GTK ignores
-    // parse errors here; we do the same rather than interrupting the user.
-  }
+  load_css(m_user_provider, Glib::build_filename(user_gtk_dir(), "gtk.css"));
+  load_css(m_theme_provider, Glib::build_filename(theme_dir(), "theme.css"));
   m_changed.emit();
 }
 

@@ -6,6 +6,17 @@ versioning once implementation starts.
 
 ## [Unreleased]
 
+### Added
+
+- An optional `~/.config/lgl-games-launcher/theme.css` styles this application alone and is
+  reloaded live, so desktop shells can generate one from their palette. A ready-made Noctalia
+  template is in `contrib/noctalia/`.
+
+### Changed
+
+- Cover titles stay on one line, so covers in a row keep the same size.
+- The Show all games button uses a grid icon.
+
 ### Fixed
 
 - Owned but uninstalled Steam games are listed again. Newer Steam clients replaced

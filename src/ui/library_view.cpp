@@ -37,8 +37,8 @@ public:
     m_picture.set_valign(Gtk::Align::FILL);
     append(m_cover_frame);
     m_title.set_justify(Gtk::Justification::CENTER);
-    m_title.set_wrap(true);
-    m_title.set_lines(2);
+    // One line keeps every cover in a row the same size; the tooltip has the rest.
+    m_title.set_single_line_mode(true);
     m_title.set_ellipsize(Pango::EllipsizeMode::END);
     m_title.set_max_width_chars(18);
     m_title.add_css_class("cover-title");

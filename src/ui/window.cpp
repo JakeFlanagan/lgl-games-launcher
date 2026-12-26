@@ -385,7 +385,6 @@ void Window::build_header() {
   m_logo.set_spacing(10);
   m_logo.set_margin_end(12);
   m_icon.set_from_resource(kIconResource);
-  m_icon.set_pixel_size(28);
   m_icon.add_css_class("brand-icon");
   m_logo.append(m_icon);
   m_wordmark.set_text("LGL GAMES LAUNCHER");
@@ -396,7 +395,7 @@ void Window::build_header() {
   auto* empty_title = Gtk::make_managed<Gtk::Box>();
   m_header.set_title_widget(*empty_title);
 
-  m_home_button.set_icon_name("go-home-symbolic");
+  m_home_button.set_icon_name("view-grid-symbolic");
   m_home_button.set_tooltip_text("Show all games (clear filters)");
   m_home_button.set_action_name("win.home");
   m_header.pack_end(m_home_button);

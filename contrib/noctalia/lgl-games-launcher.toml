@@ -1,0 +1,7 @@
+# Noctalia user template: themes the launcher from the current palette.
+# Copy this file to the Noctalia config directory (~/.config/noctalia, or
+# ~/.config/noctalia-kwe on KineticWE) and the .css file to its templates/
+# folder, then run `noctalia msg templates-apply` (or `noctalia-kwe msg ...`).
+[theme.templates.user.lgl-games-launcher]
+input_path = "templates/lgl-games-launcher.css"
+output_path = "$XDG_CONFIG_HOME/lgl-games-launcher/theme.css"
